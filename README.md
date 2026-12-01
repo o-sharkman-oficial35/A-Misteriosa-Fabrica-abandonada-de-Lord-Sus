@@ -1,3 +1,3 @@
-# FNF Mod engine
-The mods are for the base game. 
+# FNF HESRAC
+Made to run the HESRAC mod. 
 base:Psych Engine 
