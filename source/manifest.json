@@ -1,0 +1,18 @@
+{
+  "name": "A Misteriosa Fabrica de Lord Sus",
+  "short_name": "AMADLS",
+  "description": "Capitulo 1: Onde estou???",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0a0608",
+  "theme_color": "#0a0608",
+  "icons": [
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
