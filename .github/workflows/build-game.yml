@@ -1,0 +1,110 @@
+name: Build AMADLS (PC e Android)
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch: # Permite rodar manualmente na aba Actions
+
+jobs:
+  # ==========================================
+  # 1. COMPILAR PARA ANDROID (APK)
+  # ==========================================
+  build-android:
+    name: Gerar APK (Android)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar código do jogo
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Configurar Java (JDK 17)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Configurar projeto Capacitor
+        run: |
+          npm init -y
+          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npx cap init "A Misteriosa Fábrica abandonada de Lord Sus" "com.lordsus.amadls" --web-dir=source
+          npx cap add android
+          npx cap sync android
+
+      - name: Compilar APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Renomear APK
+        run: mv android/app/build/outputs/apk/debug/app-debug.apk AMADLS-Android.apk
+
+      - name: Disponibilizar download do APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: AMADLS-Mobile-APK
+          path: AMADLS-Android.apk
+
+  # ==========================================
+  # 2. COMPILAR PARA PC (WINDOWS)
+  # ==========================================
+  build-pc:
+    name: Gerar Executável (Windows)
+    runs-on: windows-latest
+    steps:
+      - name: Baixar código do jogo
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Criar empacotador Electron
+        run: |
+          npm init -y
+          npm install --save-dev electron electron-builder
+          
+          # Cria o arquivo principal da janela do PC apontando para source/index.html
+          echo "const { app, BrowserWindow } = require('electron');
+          function createWindow() {
+            const win = new BrowserWindow({
+              width: 1280,
+              height: 720,
+              title: 'A Misteriosa Fábrica abandonada de Lord Sus',
+              autoHideMenuBar: true,
+              webPreferences: { nodeIntegration: false }
+            });
+            win.loadFile('source/index.html');
+          }
+          app.whenReady().then(createWindow);
+          app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });" > main.js
+
+      - name: Configurar package.json para Build
+        run: |
+          node -e "
+            const fs = require('fs');
+            const pkg = JSON.parse(fs.readFileSync('package.json'));
+            pkg.main = 'main.js';
+            pkg.build = {
+              appId: 'com.lordsus.amadls',
+              productName: 'AMADLS',
+              win: { target: 'portable' },
+              files: ['main.js', 'source/**/*']
+            };
+            fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2));
+          "
+
+      - name: Compilar Executável Windows (.exe)
+        run: npx electron-builder --win
+
+      - name: Disponibilizar download do PC
+        uses: actions/upload-artifact@v4
+        with:
+          name: AMADLS-PC-Windows
+          path: dist/*.exe
